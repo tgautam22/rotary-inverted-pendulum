@@ -1,43 +1,48 @@
 <!--
   Rotary inverted pendulum (Furuta pendulum)
   Physics values from sim-parameters.md. Units: kg, m, kg·m².
-  Shapes are simple placeholders for viewing only; they have no mass
-  and no collisions. The real mass properties are in each <inertial>.
+  Meshes are visual only: no mass, no collisions.
+  The real mass properties are in each <inertial>.
 -->
 <mujoco model="rotary_inverted_pendulum">
+  <compiler meshdir="../meshes" inertiafromgeom="false"/>
   <option timestep="0.001" integrator="implicitfast"/>
 
   <default>
     <geom contype="0" conaffinity="0"/>
   </default>
 
+  <asset>
+    <!-- STLs exported in mm, scaled to m. Each is relative to its own joint frame. -->
+    <mesh name="link0" file="link0.STL" scale="0.001 0.001 0.001"/>
+    <mesh name="link1" file="link1.STL" scale="0.001 0.001 0.001"/>
+    <mesh name="link2" file="link2.STL" scale="0.001 0.001 0.001"/>
+  </asset>
+
   <worldbody>
     <light pos="0 0 1" dir="0 0 -1"/>
 
-    <!-- World origin = Joint0 (bottom of motor encoder). Motor body, fixed. -->
-    <geom name="motor" type="cylinder" pos="0 0 0.0181" size="0.0225 0.013" rgba="0.15 0.15 0.15 1"/>
+    <!-- BASE (link0): fixed. World origin = Joint0 (bottom of motor encoder). -->
+    <geom name="link0" type="mesh" mesh="link0" rgba="0.35 0.35 0.75 1"/>
 
-    <!-- ARM: spins about the motor axis -->
+    <!-- ARM (link1): spins about the motor axis -->
     <body name="arm" pos="0 0 0.0311">
       <joint name="joint1" type="hinge" axis="0 0 1"/>
       <inertial pos="-0.00301 0 0.01847" mass="0.03689"
                 fullinertia="5.7666e-6 1.0763e-5 9.9876e-6 -2.98e-9 3.6654e-7 4.0e-10"/>
-      <geom name="plate" type="cylinder" pos="0 0 0.003" size="0.0225 0.003" rgba="0.35 0.35 0.75 1"/>
-      <geom name="holders" type="box" pos="0 0 0.013" size="0.012 0.008 0.010" rgba="0.35 0.35 0.75 1"/>
+      <geom name="link1" type="mesh" mesh="link1" rgba="0.35 0.35 0.75 1"/>
 
-      <!-- PENDULUM: swings about the grey rod -->
+      <!-- PENDULUM (link2): swings about the grey rod -->
       <body name="pendulum" pos="0.13518 0 0.0220">
         <joint name="joint2" type="hinge" axis="1 0 0"/>
         <inertial pos="-0.04106 0 -0.03858" mass="0.12756"
                   fullinertia="3.19995e-4 5.91930e-4 2.73225e-4 -4.382e-8 1.67685e-4 2.168e-8"/>
-        <geom name="grey_rod" type="capsule" fromto="0 0 0  -0.15 0 0" size="0.004" rgba="0.6 0.6 0.6 1"/>
-        <geom name="vertical_rod" type="capsule" fromto="-0.012 0 -0.006  -0.012 0 -0.156" size="0.004" rgba="0.6 0.6 0.6 1"/>
-        <geom name="l_linkage" type="box" pos="-0.008 0 -0.008" size="0.012 0.007 0.012" rgba="0.3 0.65 0.3 1"/>
+        <geom name="link2" type="mesh" mesh="link2" rgba="0.3 0.65 0.3 1"/>
       </body>
     </body>
   </worldbody>
 
-  <!-- Placeholder motor: direct torque on joint1, limited to the datasheet max torque at 24 V -->
+  <!-- Motor: torque on joint1, capped at the datasheet max torque (see calculations.md) -->
   <actuator>
     <motor name="motor" joint="joint1" gear="1" ctrlrange="-0.35 0.35" ctrllimited="true"/>
   </actuator>

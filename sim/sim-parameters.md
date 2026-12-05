@@ -14,12 +14,25 @@ Values for the MuJoCo model. Source: SolidWorks combined Mass Properties (see `m
 
 | Joint | Parent → Child | Position in parent frame (m) | Axis |
 |---|---|---|---|
-| Joint1 | World → Arm | (0, 0, 0.0311) | Z (0 0 1) |
-| Joint2 | Arm → Pendulum | (0.13518, 0, 0.0220) | X (1 0 0) |
+| Joint0 | — | World origin (0, 0, 0) | Fixed |
+| Joint1 | Link0 (Base) → Link1 (Arm) | (0, 0, 0.0311) | Z (0 0 1) |
+| Joint2 | Link1 (Arm) → Link2 (Pendulum) | (0.13518, 0, 0.0220) | X (1 0 0) |
+
+## Meshes
+
+| Mesh | Link | Exported relative to |
+|---|---|---|
+| link0.STL | Base | Global_Coordinate_System (Joint0) |
+| link1.STL | Arm | Joint1_Coordinate_System |
+| link2.STL | Pendulum | Joint2_Coordinate_System |
 
 ## Links
 
-### Arm
+### Link0: Base
+
+Parts: motor-stand, motor-assembly
+
+### Link1: Arm
 
 Parts: motor-base, encoder-housing, AS5600-encoder, bearing ×2
 
@@ -30,7 +43,7 @@ Parts: motor-base, encoder-housing, AS5600-encoder, bearing ×2
 | Ixx, Iyy, Izz | 5.7666e-6, 1.0763e-5, 9.9876e-6 |
 | Ixy, Ixz, Iyz | -2.98e-9, 3.6654e-7, 4.0e-10 |
 
-### Pendulum
+### Link2: Pendulum
 
 Parts: linear-rod ×2, L-linkage, collar, magnet-cap
 
@@ -40,4 +53,3 @@ Parts: linear-rod ×2, L-linkage, collar, magnet-cap
 | COM (from Joint2) | (-0.04106, 0, -0.03858) m |
 | Ixx, Iyy, Izz | 3.19995e-4, 5.91930e-4, 2.73225e-4 |
 | Ixy, Ixz, Iyz | -4.382e-8, 1.67685e-4, 2.168e-8 |
-
