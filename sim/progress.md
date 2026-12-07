@@ -20,7 +20,7 @@
 - **Joint2:** friction 0 to 0.001 N·m, damping 0 to 0.0001 N·m·s/rad. Unknown until swing test.
 - **Delay:** 0 or 10 ms. USB and processing latency.
 - **Start:** arm ±6°, pendulum ±3°. Homing and encoder zero error.
-- **No mass randomization:** steel rods   dominate and are reliable.
+- **No mass randomization:** steel rods dominate and are reliable.
 
 ### Training
 - PPO, 4 envs, 1,000,000 steps (~5.5 min)
@@ -30,3 +30,20 @@
 - **Eval reward:** 481 / 500 (±6.8). Swings up fast, stays near vertical.
 - **Episode length:** 500 / 500. Never hit the arm limit.
 - **Viewer:** From hanging, the brain swings the pendulum up almost instantly and holds it balanced upright for the rest of the episode, never going past the arm limits.
+
+## Trial 2
+
+### Changes from Trial 1
+- Added torque fade where the max torque drops with arm speed (τ_max = Kt × (V_max − Ke × ω) / R). The real motor loses torque at high speed since it runs out of voltage, so this makes it more accurate to the hardware
+- Randomized the voltage ceiling (11 to 14 V) since the exact value depends on SimpleFOC settings
+- Lowered the max torque randomization from ×1.2 to ×1.1 since ×1.2 was more torque than the motor and driver can actually give
+- Changed delay from 0 or 10 ms to 0 to 3 ms since the brain will run on the ESP32, which is way faster
+- Made the brain see what the encoders would actually read instead of MuJoCo's perfect values: angles rounded to encoder resolution (MT6701 0.022°, AS5600 0.088°), speeds calculated from angle changes like the ESP32 will, and a ±2° pendulum encoder offset for calibration error
+- Reward and training settings stayed the same
+
+### Results
+- Got to 375 reward (±146) by 960k steps, but some episodes hit the arm limit
+- Collapsed at 970k steps: one update changed the brain way too much (approx_kl 7.2 vs ~0.02 normally) and it started spinning the arm past the limit in under a second. Final reward 22.9
+- Happened because the brain got very confident (std 0.088), so a small change in its actions counted as a huge change, and one bad batch pushed it over. Common PPO issue (policy collapse)
+- best_model was saved before the collapse and works: quick flip to swing up, then balances the full 5 s
+- Next: add target_kl to stop updates from changing the brain too much

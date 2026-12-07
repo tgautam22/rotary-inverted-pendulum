@@ -6,10 +6,12 @@ from stable_baselines3.common.callbacks import EvalCallback
 
 from pendulum_env import RotaryPendulumEnv
 
+TRIAL = "trial2"
+
 SIM_DIR = Path(__file__).parent
 XML_PATH = str(SIM_DIR / "pendulum.xml")
-MODEL_DIR = SIM_DIR / "models"
-LOG_DIR = SIM_DIR / "logs"
+MODEL_DIR = SIM_DIR / "models" / TRIAL
+LOG_DIR = SIM_DIR / "logs" / TRIAL
 
 N_ENVS = 4
 TOTAL_TIMESTEPS = 1_000_000

@@ -11,26 +11,39 @@ class RotaryPendulumEnv(gym.Env):
         self.data = mujoco.MjData(self.model)
 
         self.frame_skip = 10
+        self.dt = self.model.opt.timestep * self.frame_skip
         self.max_steps = 500
-        self.prev_action = 0.0
         self.arm_limit = 2 * np.pi
         self.limit_penalty = 10.0
+
+        self.torque_max = 0.35
+        self.Kt = 0.1562
+        self.Ke = 0.1562
+        self.R = 3.2
+
+        self.arm_res = 2 * np.pi / 16384
+        self.pend_res = 2 * np.pi / 4096
 
         self.observation_space = spaces.Box(low=-np.inf, high=np.inf, shape=(6,), dtype=np.float32)
         self.action_space = spaces.Box(low=-1.0, high=1.0, shape=(1,), dtype=np.float32)
 
+    def _measure(self):
+        arm = np.round(self.data.qpos[0] / self.arm_res) * self.arm_res
+        pend = np.round((self.data.qpos[1] + self.pend_offset) / self.pend_res) * self.pend_res
+        return arm, pend
+
     def _get_obs(self):
-        arm_angle = self.data.qpos[0]
-        pendulum_angle = self.data.qpos[1]
-        arm_vel = self.data.qvel[0]
-        pendulum_vel = self.data.qvel[1]
+        arm, pend = self._measure()
+        arm_vel = (arm - self.last_arm) / self.dt
+        pend_vel = (pend - self.last_pend) / self.dt
+        self.last_arm, self.last_pend = arm, pend
 
         obs = np.array([
-            arm_angle,
-            np.sin(pendulum_angle),
-            np.cos(pendulum_angle),
+            arm,
+            np.sin(pend),
+            np.cos(pend),
             arm_vel,
-            pendulum_vel,
+            pend_vel,
             self.prev_action,
         ], dtype=np.float32)
 
@@ -57,30 +70,37 @@ class RotaryPendulumEnv(gym.Env):
         self.data.qpos[0] = self.np_random.uniform(-0.1, 0.1)
         self.data.qpos[1] = self.np_random.uniform(-0.05, 0.05)
 
-        self.model.actuator_gear[0, 0] = self.np_random.uniform(0.8, 1.2)
+        self.model.actuator_gear[0, 0] = self.np_random.uniform(0.8, 1.1)
+        self.V_max = self.np_random.uniform(11.0, 14.0)
         self.model.dof_frictionloss[0] = self.np_random.uniform(0.0, 0.005)
         self.model.dof_frictionloss[1] = self.np_random.uniform(0.0, 0.001)
         self.model.dof_damping[0] = self.np_random.uniform(0.0, 0.0002)
         self.model.dof_damping[1] = self.np_random.uniform(0.0, 0.0001)
-        self.delay_steps = self.np_random.integers(0, 2)
+        self.delay = self.np_random.integers(0, 4)
+        self.pend_offset = self.np_random.uniform(-0.035, 0.035)
 
         mujoco.mj_forward(self.model, self.data)
 
         self.current_step = 0
         self.prev_action = 0.0
-        self.action_queue = [0.0] * self.delay_steps
+        self.prev_torque = 0.0
+        self.last_arm, self.last_pend = self._measure()
 
         return self._get_obs(), {}
 
     def step(self, action):
         action = float(np.clip(action[0], -1.0, 1.0))
+        torque_cmd = action * self.torque_max
 
-        self.action_queue.append(action)
-        applied_action = self.action_queue.pop(0)
-        self.data.ctrl[0] = applied_action * 0.35
-
-        for _ in range(self.frame_skip):
+        for i in range(self.frame_skip):
+            torque = self.prev_torque if i < self.delay else torque_cmd
+            arm_vel = self.data.qvel[0]
+            torque_hi = self.Kt * (self.V_max - self.Ke * arm_vel) / self.R
+            torque_lo = self.Kt * (-self.V_max - self.Ke * arm_vel) / self.R
+            self.data.ctrl[0] = np.clip(torque, torque_lo, torque_hi)
             mujoco.mj_step(self.model, self.data)
+
+        self.prev_torque = torque_cmd
 
         reward = self._get_reward(action)
         self.prev_action = action
