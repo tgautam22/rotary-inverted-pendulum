@@ -6,7 +6,7 @@ from stable_baselines3.common.callbacks import EvalCallback
 
 from pendulum_env import RotaryPendulumEnv
 
-TRIAL = "trial2"
+TRIAL = "trial3"
 
 SIM_DIR = Path(__file__).parent
 XML_PATH = str(SIM_DIR / "pendulum.xml")
@@ -28,6 +28,6 @@ eval_callback = EvalCallback(
     deterministic=True,
 )
 
-model = PPO("MlpPolicy", env, verbose=1, seed=0)
+model = PPO("MlpPolicy", env, verbose=1, seed=0, target_kl=0.03)
 model.learn(total_timesteps=TOTAL_TIMESTEPS, callback=eval_callback)
 model.save(str(MODEL_DIR / "ppo_pendulum_final"))

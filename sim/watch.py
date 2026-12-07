@@ -6,7 +6,7 @@ from stable_baselines3 import PPO
 
 from pendulum_env import RotaryPendulumEnv
 
-TRIAL = "trial2"
+TRIAL = "trial3"
 
 SIM_DIR = Path(__file__).parent
 env = RotaryPendulumEnv(str(SIM_DIR / "pendulum.xml"))

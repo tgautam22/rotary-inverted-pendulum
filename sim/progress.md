@@ -45,5 +45,18 @@
 - Got to 375 reward (±146) by 960k steps, but some episodes hit the arm limit
 - Collapsed at 970k steps: one update changed the brain way too much (approx_kl 7.2 vs ~0.02 normally) and it started spinning the arm past the limit in under a second. Final reward 22.9
 - Happened because the brain got very confident (std 0.088), so a small change in its actions counted as a huge change, and one bad batch pushed it over. Common PPO issue (policy collapse)
-- best_model was saved before the collapse and works: quick flip to swing up, then balances the full 5 s
+- best_model was saved before the collapse and works similar to Trial 1: quick flip to swing up, then balances the full 5 s
+- Side note: Trial 1's brain also swung up and balanced in the new Trial 2 sim (watched by accident)
 - Next: add target_kl to stop updates from changing the brain too much
+
+## Trial 3
+
+### Changes from Trial 2
+- Added target_kl = 0.03 to PPO so one update can't change the brain too much. Fixes the Trial 2 collapse
+- Everything else stayed the same so we know target_kl is what made the difference
+
+### Results
+- 481 reward (±0.95), all episodes lasted the full 500 steps. Same score as Trial 1 but in the harder, more realistic sim, and way more consistent than Trial 2 (±146)
+- No collapse. target_kl cut off almost every update near the end (only 357 updates vs 1220 in Trial 1), so training got more careful. Fine here since it had already learned, but worth checking if a harder task gets stuck
+- Brain stayed less overconfident (std 0.177 vs 0.088 in Trial 2), part of why it didn't collapse
+- Viewer: still a quick flip to swing up, but then it settles and holds still upright instead of constantly moving while balancing
