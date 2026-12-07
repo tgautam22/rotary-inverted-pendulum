@@ -8,6 +8,12 @@
   <compiler meshdir="../meshes" inertiafromgeom="false"/>
   <option timestep="0.001" integrator="implicitfast"/>
 
+  <visual>
+    <headlight ambient="0.4 0.4 0.4" diffuse="0.5 0.5 0.5" specular="0.1 0.1 0.1"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global offwidth="1280" offheight="720"/>
+  </visual>
+
   <default>
     <geom contype="0" conaffinity="0"/>
   </default>
@@ -17,10 +23,18 @@
     <mesh name="link0" file="link0.STL" scale="0.001 0.001 0.001"/>
     <mesh name="link1" file="link1.STL" scale="0.001 0.001 0.001"/>
     <mesh name="link2" file="link2.STL" scale="0.001 0.001 0.001"/>
+
+    <!-- Visual only: background and floor -->
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="grid" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="grid" texture="grid" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
   </asset>
 
   <worldbody>
-    <light pos="0 0 1" dir="0 0 -1"/>
+    <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
+
+    <!-- Floor: visual only. Adjust the height so it touches the bottom of the stand. -->
+    <geom name="floor" type="plane" pos="0 0 -0.125" size="0.5 0.5 0.01" material="grid"/>
 
     <!-- BASE (link0): fixed. World origin = Joint0 (bottom of motor encoder). -->
     <geom name="link0" type="mesh" mesh="link0" rgba="0.35 0.35 0.75 1"/>
